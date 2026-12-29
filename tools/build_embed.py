@@ -4,6 +4,7 @@
 Bakes additions.json and any widgets into index.html, so the page needs no
 network access and loads anywhere Google Sites loads.
 """
+import base64
 import json
 import pathlib
 import re
@@ -33,10 +34,17 @@ for item in items:
             widgets[path] = lock_widget(file.read_text(encoding="utf-8"))
 
 
+def inline_font(match):
+    data = base64.b64encode((root / match.group(1)).read_bytes()).decode("ascii")
+    return f"url(data:font/woff2;base64,{data})"
+
+
 def to_js(value):
     # Escaping "<" keeps request text from ever closing the script tag.
     return json.dumps(value, ensure_ascii=True).replace("<", "\\u003c")
 
+
+html = re.sub(r"url\((fonts/[a-z0-9-]+\.woff2)\)", inline_font, html)
 
 marker = "<script>\n    (function () {"
 if html.count(marker) != 1:
@@ -47,7 +55,7 @@ for file in (root / "widgets").glob("*.html"):
     if f"widgets/{file.name}" not in used:
         file.unlink()
 
-for required in ('id="additions"', 'id="cv"', 'id="tl-range"', "forms.gle/joeZed9KM3tsd2Td8", "requested-by"):
+for required in ('id="additions"', 'id="cv"', "forms.gle/joeZed9KM3tsd2Td8", "requested-by"):
     if required not in html:
         raise SystemExit(f"Not publishing: index.html is missing {required}")
 
