@@ -53,12 +53,12 @@
     #count { color: var(--straw-dim); }
     #additions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.75rem 2.25rem; margin: 1.8rem 0 0; padding: 0; list-style: none; grid-auto-flow: dense; }
     .item { min-width: 0; scroll-margin: 2rem; }
-    .item.small { grid-column: 1 / -1; }
+    .item.small, .item:only-child { grid-column: 1 / -1; }
     .label { display: flex; align-items: flex-end; gap: .9rem; padding-bottom: .7rem; }
     .label canvas { flex: none; width: 4rem; height: 5rem; }
     .item h3 { margin: 0; font-size: 1.4rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
     .requested-by { margin: .15rem 0 0; color: var(--straw-dim); }
-    .widget-frame { display: block; width: 100%; height: 25rem; border: 0; border-radius: 4px; background: #fff; }
+    .widget-frame { display: block; width: 100%; height: 25rem; border: 0; border-radius: 4px; background: #2a1c13; color-scheme: dark; }
     .item .plain { font-size: 1rem; }
     .item.found .label { background: linear-gradient(90deg, rgb(244 198 47 / 26%), transparent); }
     .empty { grid-column: 1 / -1; max-width: 32rem; font-size: 1.25rem; line-height: 1.4; }
@@ -318,14 +318,20 @@
             st.forEach(function (b, n) {
               var q = { x0: b.x0, sx: b.sx, bend: b.bend0 + wind * 1.2, h: b.h * t }; stem(g, q, lit(green), s * .011 + .4);
               var e = stemPt(q, 1), R = s * .15 * (.8 + b.r * .35) * t; g.save(); g.translate(e[0], e[1]);
-              if (n && b.r > .72) { g.rotate(2.6); g.fillStyle = lit(green); g.beginPath(); g.ellipse(0, -R * .3, R * .26, R * .42, 0, 0, TAU); g.fill(); g.restore(); return; }
-              g.rotate((b.r - .5) * .6);
-              [[0, -.38, .72, .62, -.28], [-.42, -.12, .62, .56, 0], [.42, -.12, .62, .56, 0], [0, .1, .7, .44, .16]].forEach(function (p) { // crinkled cup of four petals
-                g.fillStyle = lit(p[4] < 0 ? mix(col, '#3a0a10', -p[4]) : mix(col, '#ffffff', p[4])); g.beginPath();
-                for (var a = 0; a <= 24; a++) { var an = a / 24 * TAU, w = 1 + .045 * Math.sin(an * 7 + b.r * 9) + .03 * Math.sin(an * 11); g.lineTo((p[0] + Math.cos(an) * p[2] * w) * R, (p[1] + Math.sin(an) * p[3] * w) * R * .85); } g.fill();
-              });
-              g.fillStyle = lit('#22161c'); g.beginPath(); g.ellipse(0, -R * .1, R * .2, R * .15, 0, 0, TAU); g.fill();
-              g.fillStyle = lit('#8b9a5a'); g.beginPath(); g.ellipse(0, -R * .13, R * .09, R * .07, 0, 0, TAU); g.fill(); g.restore();
+              g.rotate((b.r - .5) * .5);
+              if (n && b.r > .72) { // a bud, just starting to open
+                g.fillStyle = lit(col); g.beginPath(); g.ellipse(0, -R * .85, R * .17, R * .26, 0, 0, TAU); g.fill();
+                g.fillStyle = lit(green); g.beginPath(); g.ellipse(0, -R * .46, R * .31, R * .5, 0, 0, TAU); g.fill(); g.restore(); return;
+              }
+              function petal(turn, w, h, c) { // from the stem up to a crinkled rim
+                g.save(); g.rotate(turn); g.fillStyle = lit(c); g.beginPath(); g.moveTo(0, 0);
+                g.bezierCurveTo(-w * 1.15, -h * .2, -w * 1.1, -h * .9, -w * .5, -h); g.quadraticCurveTo(-w * .24, -h * 1.1, 0, -h * .97); g.quadraticCurveTo(w * .24, -h * 1.1, w * .5, -h);
+                g.bezierCurveTo(w * 1.1, -h * .9, w * 1.15, -h * .2, 0, 0); g.fill(); g.restore();
+              }
+              petal(-.62, R * .6, R * 1.3, mix(col, '#3a0a10', .2)); petal(.62, R * .6, R * 1.3, mix(col, '#3a0a10', .2)); petal(0, R * .72, R * 1.42, mix(col, '#3a0a10', .32));
+              g.fillStyle = lit('#22161c'); g.beginPath(); g.ellipse(0, -R * .86, R * .36, R * .24, 0, 0, TAU); g.fill();
+              g.fillStyle = lit('#a9b56c'); g.beginPath(); g.ellipse(0, -R * .94, R * .13, R * .11, 0, 0, TAU); g.fill();
+              petal(-.36, R * .6, R * .92, col); petal(.4, R * .6, R * .88, mix(col, '#ffffff', .12)); g.restore();
             });
           };
         },
@@ -511,6 +517,11 @@
       }
 
       function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+      // widgets run in their own sealed frames, so each one is handed this page's font
+      function dress(html) {
+        var fonts = ''; try { Array.prototype.forEach.call(document.styleSheets[0].cssRules, function (r) { if (r.type === 5) fonts += r.cssText; }); } catch (e) {}
+        return html.replace('/*site-fonts*/', function () { return fonts; });
+      }
       function makeCard(plant) {
         var it = plant.it, li = el('li', 'item'), label = el('div', 'label'), pic = el('canvas'), words = el('div');
         pic.setAttribute('aria-hidden', 'true');
@@ -519,7 +530,7 @@
         if (typeof it.widget === 'string' && /^widgets\/[a-z0-9-]+\.html$/.test(it.widget)) {
           var fr = el('iframe', 'widget-frame'); fr.setAttribute('sandbox', 'allow-scripts'); fr.setAttribute('loading', 'lazy'); fr.title = it.text; fr.dataset.widget = it.widget;
           var inline = window.MUTAGEN_WIDGETS && window.MUTAGEN_WIDGETS[it.widget];
-          if (typeof inline === 'string') fr.srcdoc = inline; else fr.src = it.widget;
+          if (typeof inline === 'string') fr.srcdoc = dress(inline); else fr.src = it.widget;
           li.appendChild(fr);
           var big = el('button', 'plain', 'Full screen'); big.type = 'button'; big.setAttribute('aria-label', 'Open ' + it.text + ' full screen'); big.addEventListener('click', function () { openFull(fr); }); li.appendChild(big);
         } else {
@@ -600,7 +611,7 @@
         Object.keys(r.widgets || {}).forEach(function (path) {
           var before = window.MUTAGEN_WIDGETS[path]; if (before === r.widgets[path]) return;
           window.MUTAGEN_WIDGETS[path] = r.widgets[path]; if (before === undefined) return;
-          var open = grid.querySelector('iframe[data-widget="' + path + '"]'); if (open) open.srcdoc = r.widgets[path];
+          var open = grid.querySelector('iframe[data-widget="' + path + '"]'); if (open) open.srcdoc = dress(r.widgets[path]);
         });
         render(r.items); applyStatus(r.status);
         if (livePage && r.page !== livePage && !told) { told = true; toast('The page was updated. Refresh to see it.', 12000); }

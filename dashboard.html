@@ -14,7 +14,10 @@
     header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; margin-bottom: 1rem; }
     #live { font-family: ui-monospace, Consolas, monospace; font-size: .75rem; color: var(--muted); }
     section { margin-top: 1rem; padding: 1rem; background: var(--paper); border: 1px solid var(--line); border-radius: .75rem; }
-    .stats, .filters { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .stats { display: flex; flex-wrap: wrap; gap: .5rem; }
+    details { margin-top: .9rem; }
+    summary { width: fit-content; min-height: 2.1rem; padding: .35rem .1rem; color: var(--green); font-size: .9rem; font-weight: 650; cursor: pointer; }
+    summary:focus-visible { outline: 3px solid #91aa7f; outline-offset: 1px; }
     .stat { padding: .4rem .75rem; border: 1px solid var(--line); border-radius: .4rem; background: #f7f8ea; font-size: .85rem; }
     .stat b { font-size: 1.05rem; }
     button { min-height: 2.1rem; padding: .3rem .7rem; border: 1px solid var(--green); border-radius: .35rem; background: #fff; color: var(--green); font: inherit; font-size: .82rem; cursor: pointer; }
@@ -47,6 +50,7 @@
       button { min-height: 2.75rem; padding: .45rem .9rem; font-size: .9rem; }
       input, textarea { font-size: 16px; padding: .55rem .6rem; }
       button:hover { background: #fff; }
+      summary { min-height: 2.75rem; padding: .7rem .1rem; }
       button.on:hover, button.main:hover { background: var(--green); }
     }
 
@@ -57,8 +61,6 @@
       h2 { font-size: 1.15rem; }
       section { padding: .85rem; border-radius: .6rem; }
       .stats { display: grid; grid-template-columns: repeat(2, 1fr); }
-      .filters { display: grid; grid-template-columns: repeat(4, 1fr); }
-      .filters button { padding-left: .2rem; padding-right: .2rem; }
       .scroll { overflow: visible; margin-top: .5rem; }
       table, tbody, tr, td { display: block; }
       thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -81,8 +83,10 @@
 
   <section>
     <h2>Requests</h2>
-    <div class="filters" id="filters"></div>
     <div class="scroll"><table><thead><tr><th>When</th><th>Who</th><th>Request</th><th>Status</th><th>Reason</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <details id="old" hidden><summary>Old and removed requests (<span id="old-count"></span>)</summary>
+      <div class="scroll"><table><thead><tr><th>When</th><th>Who</th><th>Request</th><th>Status</th><th>Reason</th></tr></thead><tbody id="old-rows"></tbody></table></div>
+    </details>
   </section>
 
   <section>
@@ -100,11 +104,14 @@
   <section>
     <h2>Dashboard actions</h2>
     <div class="scroll"><table><thead><tr><th>When</th><th>Action</th><th>Target</th><th>State</th></tr></thead><tbody id="cmds"></tbody></table></div>
+    <details id="old-acts" hidden><summary>Finished actions (<span id="acts-count"></span>)</summary>
+      <div class="scroll"><table><thead><tr><th>When</th><th>Action</th><th>Target</th><th>State</th></tr></thead><tbody id="old-cmds"></tbody></table></div>
+    </details>
   </section>
 </main>
 
 <script>
-  var FILTERS = ['All', 'On site', 'Removed', 'Waiting'], filter = 'All', data = null, itemsKey = '';
+  var data = null, itemsKey = '';
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function cell(tr, text, cls) { var td = el('td', cls, text); tr.appendChild(td); return td; }
@@ -115,19 +122,10 @@
     google.script.run.withSuccessHandler(refresh).withFailureHandler(function (e) { if (button) button.disabled = false; fail(e); }).dashQueue(cmd);
   }
 
-  function drawFilters() {
-    var box = $('filters'); box.textContent = '';
-    FILTERS.forEach(function (name) {
-      var b = el('button', name === filter ? 'on' : '', name);
-      b.onclick = function () { filter = name; drawFilters(); drawRows(); };
-      box.appendChild(b);
-    });
-  }
+  function empty(body, text, span) { var tr = el('tr'); cell(tr, text, 'empty').colSpan = span; body.appendChild(tr); }
 
-  function drawRows() {
-    var body = $('rows'); body.textContent = '';
-    var list = data.rows.filter(function (r) { return filter === 'All' || r.status === filter; }).reverse();
-    if (!list.length) { var tr = el('tr'); var td = cell(tr, 'Nothing here.', 'empty'); td.colSpan = 5; body.appendChild(tr); return; }
+  function fillRows(body, list) {
+    body.textContent = '';
     list.forEach(function (r) {
       var tr = el('tr');
       cell(tr, r.when, 'when'); cell(tr, r.who, 'who'); cell(tr, r.text, 'req');
@@ -135,6 +133,14 @@
       cell(tr, r.reason || '', 'why');
       body.appendChild(tr);
     });
+  }
+
+  // What is live or waiting stays in view. Removed requests go in the dropdown, newest first.
+  function drawRows() {
+    var rows = data.rows.slice().reverse(), old = rows.filter(function (r) { return r.status === 'Removed'; });
+    fillRows($('rows'), rows.filter(function (r) { return r.status !== 'Removed'; }));
+    if (old.length === rows.length) empty($('rows'), 'No live or waiting requests.', 5);
+    fillRows($('old-rows'), old); $('old-count').textContent = old.length; $('old').hidden = !old.length;
   }
 
   function drawItems() {
@@ -172,10 +178,8 @@
     });
   }
 
-  function drawCommands() {
-    var body = $('cmds'); body.textContent = '';
-    var list = data.commands.slice().reverse().slice(0, 15);
-    if (!list.length) { var tr = el('tr'); var td = cell(tr, 'No actions yet.', 'empty'); td.colSpan = 4; body.appendChild(tr); return; }
+  function fillCommands(body, list) {
+    body.textContent = '';
     list.forEach(function (c) {
       var tr = el('tr');
       cell(tr, c.when, 'when'); cell(tr, c.action, 'act'); cell(tr, c.name || c.targetName || '', 'tgt');
@@ -184,11 +188,18 @@
     });
   }
 
+  function drawCommands() {
+    var list = data.commands.slice().reverse(), old = list.filter(function (c) { return c.done; });
+    fillCommands($('cmds'), list.filter(function (c) { return !c.done; }));
+    if (old.length === list.length) empty($('cmds'), 'Nothing running right now.', 4);
+    fillCommands($('old-cmds'), old); $('acts-count').textContent = old.length; $('old-acts').hidden = !old.length;
+  }
+
   function show(result) {
     data = result;
     var count = function (s) { return data.rows.filter(function (r) { return r.status === s; }).length; };
     var stats = $('stats'); stats.textContent = '';
-    [['Total', data.rows.length], ['On site', count('On site')], ['Removed', count('Removed')], ['Waiting', count('Waiting')]].forEach(function (p) {
+    [['On site', count('On site')], ['Waiting', count('Waiting')], ['Removed', count('Removed')]].forEach(function (p) {
       var box = el('div', 'stat'); box.appendChild(el('b', '', p[1])); box.appendChild(document.createTextNode(' ' + p[0])); stats.appendChild(box);
     });
     drawRows(); drawItems(); drawCommands();
@@ -204,7 +215,6 @@
     $('new-name').value = ''; $('new-prompt').value = '';
   };
 
-  drawFilters();
   refresh();
   setInterval(refresh, 5000);
 </script>

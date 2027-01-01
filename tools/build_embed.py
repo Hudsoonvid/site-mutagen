@@ -25,13 +25,32 @@ def lock_widget(page):
     return locked if found else LOCK + page
 
 
+THEME = (root / "tools/widget-theme.css").read_text(encoding="utf-8").strip()
+SCHOOL = (root / "tools/widget-school.js").read_text(encoding="utf-8").strip()
+
+
+def dress_widget(page):
+    """Put the site's look, and the school's schedule if the widget uses it, at the top of its head."""
+    page = re.sub(r'\n?<style id="site-theme">.*?</style>', "", page, flags=re.S)
+    page = re.sub(r'\n?<script id="site-school">.*?</script>', "", page, flags=re.S)
+    extra = f'\n<style id="site-theme">\n{THEME}\n</style>'
+    if re.search(r"\bLVA\.", page):
+        extra += f'\n<script id="site-school">\n{SCHOOL}\n</script>'
+    dressed, found = re.subn(r"(<head[^>]*>)", lambda m: m.group(1) + extra, page, count=1, flags=re.I)
+    return dressed if found else extra.lstrip() + "\n" + page
+
+
 widgets = {}
 for item in items:
     path = item.get("widget")
     if isinstance(path, str) and re.fullmatch(r"widgets/[a-z0-9-]+\.html", path):
         file = root / path
         if file.is_file():
-            widgets[path] = lock_widget(file.read_text(encoding="utf-8"))
+            page = dress_widget(file.read_text(encoding="utf-8"))
+            file.write_text(page, encoding="utf-8", newline="\n")
+            # The page hands its own copy of the font to each widget, so it is only in embed.html once.
+            page = re.sub(r"(@font-face\{[^}]*\}\s*)+", "/*site-fonts*/", page, count=1)
+            widgets[path] = lock_widget(page)
 
 
 def inline_font(match):
@@ -61,13 +80,15 @@ for required in ('id="additions"', 'id="cv"', "forms.gle/joeZed9KM3tsd2Td8", "re
 
 node = shutil.which("node")
 if node:
-    for number, script in enumerate(re.findall(r"<script>(.*?)</script>", html, re.S), 1):
+    checks = [("index.html", x) for x in re.findall(r"<script>(.*?)</script>", html, re.S)]
+    checks += [(path, x) for path, page in widgets.items() for x in re.findall(r"<script[^>]*>(.*?)</script>", page, re.S)]
+    for where, script in checks:
         with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as handle:
             handle.write(script)
         checked = subprocess.run([node, "--check", handle.name], capture_output=True, text=True)
         pathlib.Path(handle.name).unlink()
         if checked.returncode != 0:
-            raise SystemExit(f"Not publishing: script {number} in index.html has an error:\n{checked.stderr[-800:]}")
+            raise SystemExit(f"Not publishing: a script in {where} has an error:\n{checked.stderr[-800:]}")
 
 status_file = root / "status.json"
 status = json.loads(status_file.read_text(encoding="utf-8")) if status_file.is_file() else {}

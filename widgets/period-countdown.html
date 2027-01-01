@@ -1,45 +1,162 @@
-<!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
+<!doctype html>
+<html lang="en">
+<head>
+<style id="site-theme">
+@font-face{font-family:"Alegreya Sans";font-weight:400;font-display:swap;src:url(../fonts/alegreya-sans-400.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:800;font-display:swap;src:url(../fonts/alegreya-sans-800.woff2) format("woff2")}
+:root{color-scheme:dark;--deep:#2a1c13;--soil:#38271c;--bed:#503a2a;--root:#7a5a42;--straw:#f1e4c8;--straw-dim:#cdb898;--buttercup:#f4c62f;--on-yellow:#1d1a08;--grass:#8db052;--poppy:#e5603f;--sky:#a9cfe0}
+*{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:#fff;color:#223;font-family:"Alegreya Sans",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;box-sizing:border-box}
-.now{font-size:clamp(16px,4vw,22px);color:#456}
-.big{font-size:clamp(48px,16vw,110px);font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0}
-.next{font-size:clamp(14px,3.5vw,20px);color:#456}
-.lunch{margin-top:14px;display:flex;gap:8px;align-items:center;font-size:15px}
-button{font:inherit;padding:8px 14px;border:2px solid #223;border-radius:8px;background:#fff;color:#223;cursor:pointer}
-button.on{background:#223;color:#fff}
-.bar{width:80%;max-width:360px;height:10px;background:#e4e8ee;border-radius:5px;overflow:hidden;margin-top:8px}
-.bar i{display:block;height:100%;background:#4a8a5a;width:0}
-</style></head><body>
-<div class="now" id="now"></div>
-<div class="big" id="big">--:--</div>
-<div class="next" id="next"></div>
-<div class="bar"><i id="fill"></i></div>
-<div class="lunch">Lunch:
-<button id="la" aria-pressed="false">A</button>
-<button id="lb" aria-pressed="false">B</button></div>
+body{background:var(--deep);color:var(--straw);font:400 1.125rem/1.4 "Alegreya Sans","Gill Sans","Trebuchet MS",sans-serif}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-weight:800;line-height:1.1;letter-spacing:-.02em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:2.75rem;padding:.35rem 1rem;border:0;border-radius:4px;background:var(--buttercup);color:var(--on-yellow);font-weight:800;cursor:pointer}
+button.quiet,button[aria-pressed=false]{background:none;color:var(--straw);box-shadow:inset 0 0 0 1.5px var(--root)}
+button:disabled{opacity:.45;cursor:default}
+input:not([type=range],[type=checkbox],[type=radio],[type=color]),select,textarea{min-height:2.75rem;padding:.35rem .7rem;border:1.5px solid var(--root);border-radius:4px;background:var(--soil)}
+input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--buttercup)}
+:focus-visible{outline:3px solid var(--buttercup);outline-offset:2px}
+canvas,svg{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<script id="site-school">
+// Ladera Vista Junior High School of the Arts (LVA), 2026-27. Added by the build to any widget that uses LVA.
+// Times: ladera.fullertonsd.org/about-us/bell-schedule. Days: the school calendar and the district's 2026-27 pupil calendar. Checked 2026-12-31.
+var LVA = (function () {
+  var BELLS = { // class blocks, then the middle of the day for group A and group B, then the rest
+    regular: { am: 'Period 1 8:30-9:22|Period 2 9:26-10:15|Break 10:15-10:25|Period 3 10:29-11:18|Period 4 11:22-12:11', A: 'Lunch 12:11-12:46|Period 5 12:50-1:39', B: 'Period 5 12:15-1:04|Lunch 1:04-1:39', pm: 'Period 6 1:43-2:32|Period 7 2:36-3:25' },
+    wednesday: { am: 'Advisory 8:30-8:57|Intervention 9:01-9:55|Break 9:55-10:05|Period 1 10:09-10:36|Period 2 10:40-11:07|Period 3 11:11-11:38|Period 4 11:42-12:09', A: 'Lunch 12:09-12:44|Period 5 12:48-1:23', B: 'Period 5 12:13-12:48|Lunch 12:48-1:23', pm: 'Period 6 1:27-1:54|Period 7 1:58-2:25' },
+    minimum: { am: 'Period 1 8:30-8:54|Period 2 8:58-9:22|Period 3 9:26-9:50|Period 4 9:54-10:18', A: 'Break 10:18-10:34|Period 5 10:38-11:02', B: 'Period 5 10:22-10:46|Break 10:46-11:02', pm: 'Period 6 11:06-11:30|Period 7 11:34-11:58' }
+  };
+  var FIRST = '2026-08-10', LAST = '2027-05-28';
+  var MINIMUM = ['2026-12-17', '2027-02-04', '2027-02-05', '2027-03-12', '2027-05-28'];
+  var OFF = [['2026-09-07', '', 'Labor Day'], ['2026-09-23', '', 'Parent conference day'], ['2026-11-02', '', 'Staff day'], ['2026-11-11', '', 'Veterans Day'], ['2026-11-23', '2026-11-27', 'Thanksgiving break'], ['2026-12-18', '2027-01-04', 'Winter break'], ['2027-01-18', '', 'Martin Luther King Jr. Day'], ['2027-02-08', '', 'Lincoln Day'], ['2027-02-15', '', 'Presidents Day'], ['2027-03-15', '2027-03-19', 'Spring break'], ['2027-03-26', '', 'No school today']];
+
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function key(d) { return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); }
+  function minutes(t) { var p = t.split(':'), h = +p[0]; return (h < 7 ? h + 12 : h) * 60 + +p[1]; }
+  function read(list) {
+    return list.split('|').map(function (s) {
+      var m = s.match(/^(.+) ([\d:]+)-([\d:]+)$/);
+      return { name: m[1], kind: m[1] === 'Lunch' ? 'lunch' : m[1] === 'Break' ? 'break' : 'class', from: minutes(m[2]), to: minutes(m[3]) };
+    });
+  }
+  // Right now in school time, whatever the device is set to.
+  function clock() { return new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })); }
+  // What kind of day it is: { kind: 'regular' | 'wednesday' | 'minimum' | 'off', why: 'Winter break' (only when off) }
+  function day(d) {
+    d = d || clock(); var k = key(d), w = d.getDay(), i;
+    if (k > LAST) return { kind: 'off', why: 'Summer break' };
+    if (k < FIRST) return { kind: 'off', why: 'Before the school year' };
+    for (i = 0; i < OFF.length; i++) if (k >= OFF[i][0] && k <= (OFF[i][1] || OFF[i][0])) return { kind: 'off', why: OFF[i][2] };
+    if (w === 0 || w === 6) return { kind: 'off', why: 'Weekend' };
+    return { kind: MINIMUM.indexOf(k) >= 0 ? 'minimum' : w === 3 ? 'wednesday' : 'regular', why: '' };
+  }
+  // The day's blocks in order: [{ name, kind: 'class' | 'lunch' | 'break', from, to }], times in minutes after midnight. group: 'A' or 'B' lunch.
+  function blocks(d, group) {
+    var b = BELLS[day(d).kind]; return b ? read(b.am).concat(read(group === 'B' ? b.B : b.A), read(b.pm)) : [];
+  }
+  function at(d, min) { return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, min); }
+  // The next day with school after d, or null if the school year is over.
+  function nextDay(d) {
+    for (var i = 1; i < 120; i++) { var n = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i); if (day(n).kind !== 'off') return n; if (key(n) > LAST) return null; }
+    return null;
+  }
+  // Everything a countdown needs. current: the block going on, or null. next: the next block today, or null.
+  // out: Date school lets out today, or null if it has or there is none. back: Date of the next first bell, or null.
+  function status(d, group) {
+    d = d || clock(); var list = blocks(d, group), t = (d - at(d, 0)) / 60000, cur = null, nx = null, i;
+    for (i = 0; i < list.length; i++) { if (t >= list[i].from && t < list[i].to) cur = list[i]; if (!nx && t < list[i].from) nx = list[i]; }
+    var end = list.length ? list[list.length - 1].to : 0, back = null, n;
+    if (list.length && t < list[0].from) back = at(d, list[0].from);
+    else if ((n = nextDay(d))) back = at(n, blocks(n, group)[0].from);
+    return { day: day(d), blocks: list, minute: t, current: cur, next: nx, out: list.length && t < end ? at(d, end) : null, back: back };
+  }
+  function time(min) { var h = Math.floor(min / 60) % 12 || 12; return h + ':' + two(Math.round(min) % 60); }
+  return { name: 'Ladera Vista Junior High School of the Arts', clock: clock, day: day, blocks: blocks, status: status, at: at, time: time };
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time until the next period</title>
+<style>
+  body { display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: clamp(1.1rem, 5vmin, 2.5rem) clamp(1.1rem, 4.5vw, 3rem); overflow: hidden; }
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+  #what { font-size: clamp(1.25rem, 5.5vmin, 2.2rem); line-height: 1.15; }
+  .lunch { flex: none; display: flex; align-items: center; gap: .4rem; }
+  .lunch span { margin-right: .25rem; color: var(--straw-dim); }
+  .lunch button { min-width: 2.75rem; padding: 0; }
+  #left { font-size: clamp(3.6rem, min(var(--wide, 21vw), 48vh), 22rem); font-weight: 800; line-height: .8; letter-spacing: -.035em; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+  #left.words { font-size: clamp(2.6rem, 11vw, 7rem); line-height: 1; white-space: normal; }
+  #left small { margin: 0 .22em 0 .06em; font-size: .42em; letter-spacing: 0; color: var(--straw-dim); }
+  #then { margin-top: .9rem; color: var(--straw-dim); font-size: clamp(1.05rem, 3.6vmin, 1.5rem); font-variant-numeric: lining-nums; }
+  #day { position: relative; height: clamp(4.3rem, 20vh, 7rem); }
+  #day i { position: absolute; bottom: 1.7rem; height: .85rem; border-radius: 3px; background: var(--bed); overflow: hidden; }
+  #day i.rest { background: none; box-shadow: inset 0 0 0 1.5px var(--bed); }
+  #day i b { display: block; height: 100%; background: var(--grass); }
+  #day i.rest b { opacity: .5; }
+  #day span { position: absolute; bottom: 0; transform: translateX(-50%); font-size: .95rem; line-height: 1.3; color: var(--straw-dim); font-variant-numeric: lining-nums; }
+  #day span.on { color: var(--straw); font-weight: 800; }
+  #sprout { position: absolute; bottom: 2.5rem; width: 1.7rem; height: 2rem; margin-left: -.85rem; overflow: visible; }
+</style>
+</head>
+<body>
+  <header>
+    <p id="what"></p>
+    <div class="lunch" role="group" aria-label="Your lunch"><span>Lunch</span><button type="button" id="a" aria-pressed="true">A</button><button type="button" id="b" aria-pressed="false">B</button></div>
+  </header>
+  <div>
+    <div id="left" role="timer"></div>
+    <p id="then"></p>
+  </div>
+  <div id="day" aria-hidden="true"></div>
 <script>
-var lunch='A';
-function m(h,n){return (h<8?h+12:h)*60+n}
-function sched(){
-var s=[["Period 1",m(8,30),m(9,22)],["Period 2",m(9,26),m(10,15)],["Break",m(10,15),m(10,25)],["Period 3",m(10,29),m(11,18)],["Period 4",m(11,22),m(12,11)]];
-if(lunch=='A')s.push(["Lunch A",m(12,11),m(12,46)],["Period 5B",m(12,50),m(13,39)]);
-else s.push(["Period 5A",m(12,15),m(13,4)],["Lunch B",m(13,4),m(13,39)]);
-s.push(["Period 6",m(13,43),m(14,32)],["Period 7",m(14,36),m(15,25)]);
-return s}
-function set(v){lunch=v;la.className=v=='A'?'on':'';lb.className=v=='B'?'on':'';la.setAttribute('aria-pressed',v=='A');lb.setAttribute('aria-pressed',v=='B');tick()}
-la.onclick=function(){set('A')};lb.onclick=function(){set('B')};
-function p(n){return (n<10?'0':'')+n}
-function tick(){
-var d=new Date(),t=d.getHours()*60+d.getMinutes()+d.getSeconds()/60,day=d.getDay();
-var s=sched(),cur=null,nx=null;
-if(day>0&&day<6){for(var i=0;i<s.length;i++){if(t>=s[i][1]&&t<s[i][2]){cur=s[i];nx=s[i+1];break}if(t<s[i][1]){nx=s[i];break}}}
-var fill=document.getElementById('fill');
-if(cur){var left=(cur[2]-t)*60;now.textContent=cur[0]+" ends in";big.textContent=p(Math.floor(left/3600))+":"+p(Math.floor(left%3600/60))+":"+p(Math.floor(left%60));big.textContent=big.textContent.replace(/^00:/,'');
-next.textContent=nx?"Next: "+nx[0]:"Last period of the day";fill.style.width=(100*(t-cur[1])/(cur[2]-cur[1]))+"%"}
-else if(nx){var l=(nx[1]-t)*60;now.textContent="Between classes. "+nx[0]+" starts in";big.textContent=p(Math.floor(l/3600))+":"+p(Math.floor(l%3600/60))+":"+p(Math.floor(l%60));big.textContent=big.textContent.replace(/^00:/,'');next.textContent="";fill.style.width="0"}
-else{now.textContent="School is out";big.textContent="--:--";next.textContent="See you next school day";fill.style.width="0"}
-}
-set('A');setInterval(tick,1000);
-</script></body></html>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, group = 'A', drawn = '';
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function countdown(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+    if (h >= 24) return Math.floor(h / 24) + '<small>d</small>' + h % 24 + '<small>h</small>';
+    return h ? h + ':' + two(m) + ':' + two(s % 60) : m + ':' + two(s % 60);
+  }
+  function drawDay(list, minute) {
+    var start = list[0].from, all = list[list.length - 1].to - start, html = '';
+    list.forEach(function (b) {
+      var x = (b.from - start) / all * 100, w = (b.to - b.from) / all * 100, done = Math.max(0, Math.min(1, (minute - b.from) / (b.to - b.from)));
+      var label = b.name.replace('Period ', '').replace('Intervention', 'Int.').replace('Advisory', 'Adv.').replace('Break', '');
+      html += '<i class="' + (b.kind === 'class' ? '' : 'rest') + '" style="left:' + x + '%;width:' + w + '%"><b style="width:' + done * 100 + '%"></b></i>' +
+        (label ? '<span class="' + (done > 0 && done < 1 ? 'on' : '') + '" style="left:' + (x + w / 2) + '%">' + label + '</span>' : '');
+    });
+    var now = (minute - start) / all;
+    if (now >= 0 && now <= 1) html += '<svg id="sprout" viewBox="0 0 34 40" style="left:' + now * 100 + '%"><path d="M17 40C17 30 16.500 24 17 15" fill="none" stroke="#8db052" stroke-width="3" stroke-linecap="round"/><path d="M17 20C9 21 3 16 2 7c9-1 15 4 15 13z" fill="#8db052"/><path d="M17 16c0-8 5-14 15-14 0 9-6 15-15 14z" fill="#a9c76c"/></svg>';
+    if (html !== drawn) { $('day').innerHTML = html; drawn = html; }
+  }
+  function tick() {
+    var d = LVA.clock(), s = LVA.status(d, group), cur = s.current, nx = s.next, list = s.blocks, minute = s.minute, what, left, then;
+    if (s.out && (cur || minute >= list[0].from)) {
+      what = cur ? cur.name + ' ends in' : nx.name + ' starts in';
+      left = LVA.at(d, cur ? cur.to : nx.from) - d;
+      then = (cur ? (nx ? 'Then ' + nx.name.replace(/^(Lunch|Break|Advisory|Intervention)$/, function (w) { return w.toLowerCase(); }) + (nx.from > cur.to ? ' at ' + LVA.time(nx.from) : '') + '. ' : '') : '') + 'School’s out at ' + LVA.time(list[list.length - 1].to) + '.';
+    } else if (s.back) {
+      var b = s.back, first = LVA.blocks(b, group)[0], today = b.toDateString() === d.toDateString();
+      what = today ? first.name + ' starts in' : s.day.kind === 'off' && s.day.why !== 'Weekend' ? s.day.why + '. Back in' : 'School’s out. Back in';
+      left = b - d;
+      then = today ? 'First bell at ' + LVA.time(first.from) + '.' : first.name + ', ' + DAYS[b.getDay()] + ', ' + MONTHS[b.getMonth()] + ' ' + b.getDate() + ' at ' + LVA.time(first.from) + '.';
+      if (!today) { list = LVA.blocks(b, group); minute = -1; }
+    }
+    var text = what ? countdown(left) : 'School’s out for the summer';
+    $('what').textContent = what || '';
+    $('left').innerHTML = text; $('left').className = what ? '' : 'words';
+    $('left').style.setProperty('--wide', text.length > 5 && text.indexOf('<') < 0 ? '21vw' : '31vw');
+    document.querySelector('.lunch').hidden = !what;
+    $('then').textContent = then || '';
+    if (list.length) drawDay(list, minute); else $('day').innerHTML = '';
+  }
+  ['a', 'b'].forEach(function (id) { $(id).addEventListener('click', function () { group = id.toUpperCase(); $('a').setAttribute('aria-pressed', id === 'a'); $('b').setAttribute('aria-pressed', id === 'b'); tick(); }); });
+  tick(); setInterval(tick, 250);
+})();
+</script>
+</body>
+</html>

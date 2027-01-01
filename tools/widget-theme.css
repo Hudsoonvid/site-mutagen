@@ -1,0 +1,17 @@
+@font-face{font-family:"Alegreya Sans";font-weight:400;font-display:swap;src:url(../fonts/alegreya-sans-400.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:800;font-display:swap;src:url(../fonts/alegreya-sans-800.woff2) format("woff2")}
+:root{color-scheme:dark;--deep:#2a1c13;--soil:#38271c;--bed:#503a2a;--root:#7a5a42;--straw:#f1e4c8;--straw-dim:#cdb898;--buttercup:#f4c62f;--on-yellow:#1d1a08;--grass:#8db052;--poppy:#e5603f;--sky:#a9cfe0}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--deep);color:var(--straw);font:400 1.125rem/1.4 "Alegreya Sans","Gill Sans","Trebuchet MS",sans-serif}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-weight:800;line-height:1.1;letter-spacing:-.02em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:2.75rem;padding:.35rem 1rem;border:0;border-radius:4px;background:var(--buttercup);color:var(--on-yellow);font-weight:800;cursor:pointer}
+button.quiet,button[aria-pressed=false]{background:none;color:var(--straw);box-shadow:inset 0 0 0 1.5px var(--root)}
+button:disabled{opacity:.45;cursor:default}
+input:not([type=range],[type=checkbox],[type=radio],[type=color]),select,textarea{min-height:2.75rem;padding:.35rem .7rem;border:1.5px solid var(--root);border-radius:4px;background:var(--soil)}
+input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--buttercup)}
+:focus-visible{outline:3px solid var(--buttercup);outline-offset:2px}
+canvas,svg{max-width:100%}
+[hidden]{display:none!important}
