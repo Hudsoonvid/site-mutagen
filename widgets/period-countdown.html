@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{height:100%;margin:0}
+body{background:#fff;color:#223;font-family:"Alegreya Sans",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;box-sizing:border-box}
+.now{font-size:clamp(16px,4vw,22px);color:#456}
+.big{font-size:clamp(48px,16vw,110px);font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0}
+.next{font-size:clamp(14px,3.5vw,20px);color:#456}
+.lunch{margin-top:14px;display:flex;gap:8px;align-items:center;font-size:15px}
+button{font:inherit;padding:8px 14px;border:2px solid #223;border-radius:8px;background:#fff;color:#223;cursor:pointer}
+button.on{background:#223;color:#fff}
+.bar{width:80%;max-width:360px;height:10px;background:#e4e8ee;border-radius:5px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:#4a8a5a;width:0}
+</style></head><body>
+<div class="now" id="now"></div>
+<div class="big" id="big">--:--</div>
+<div class="next" id="next"></div>
+<div class="bar"><i id="fill"></i></div>
+<div class="lunch">Lunch:
+<button id="la" aria-pressed="false">A</button>
+<button id="lb" aria-pressed="false">B</button></div>
+<script>
+var lunch='A';
+function m(h,n){return (h<8?h+12:h)*60+n}
+function sched(){
+var s=[["Period 1",m(8,30),m(9,22)],["Period 2",m(9,26),m(10,15)],["Break",m(10,15),m(10,25)],["Period 3",m(10,29),m(11,18)],["Period 4",m(11,22),m(12,11)]];
+if(lunch=='A')s.push(["Lunch A",m(12,11),m(12,46)],["Period 5B",m(12,50),m(13,39)]);
+else s.push(["Period 5A",m(12,15),m(13,4)],["Lunch B",m(13,4),m(13,39)]);
+s.push(["Period 6",m(13,43),m(14,32)],["Period 7",m(14,36),m(15,25)]);
+return s}
+function set(v){lunch=v;la.className=v=='A'?'on':'';lb.className=v=='B'?'on':'';la.setAttribute('aria-pressed',v=='A');lb.setAttribute('aria-pressed',v=='B');tick()}
+la.onclick=function(){set('A')};lb.onclick=function(){set('B')};
+function p(n){return (n<10?'0':'')+n}
+function tick(){
+var d=new Date(),t=d.getHours()*60+d.getMinutes()+d.getSeconds()/60,day=d.getDay();
+var s=sched(),cur=null,nx=null;
+if(day>0&&day<6){for(var i=0;i<s.length;i++){if(t>=s[i][1]&&t<s[i][2]){cur=s[i];nx=s[i+1];break}if(t<s[i][1]){nx=s[i];break}}}
+var fill=document.getElementById('fill');
+if(cur){var left=(cur[2]-t)*60;now.textContent=cur[0]+" ends in";big.textContent=p(Math.floor(left/3600))+":"+p(Math.floor(left%3600/60))+":"+p(Math.floor(left%60));big.textContent=big.textContent.replace(/^00:/,'');
+next.textContent=nx?"Next: "+nx[0]:"Last period of the day";fill.style.width=(100*(t-cur[1])/(cur[2]-cur[1]))+"%"}
+else if(nx){var l=(nx[1]-t)*60;now.textContent="Between classes. "+nx[0]+" starts in";big.textContent=p(Math.floor(l/3600))+":"+p(Math.floor(l%3600/60))+":"+p(Math.floor(l%60));big.textContent=big.textContent.replace(/^00:/,'');next.textContent="";fill.style.width="0"}
+else{now.textContent="School is out";big.textContent="--:--";next.textContent="See you next school day";fill.style.width="0"}
+}
+set('A');setInterval(tick,1000);
+</script></body></html>
